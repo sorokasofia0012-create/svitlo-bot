@@ -1,0 +1,36 @@
+name: svitlo-bot
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # кожні 15 хвилин
+  workflow_dispatch:          # кнопка «Run workflow» для ручного запуску
+
+permissions:
+  contents: write
+
+concurrency:
+  group: svitlo-bot
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Перевірити графік і надіслати повідомлення
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          QUEUE: "5.1"
+          PLACE: "Чукалівка"
+          REMIND_MINUTES: "60"
+        run: python bot.py
+      - name: Зберегти, що вже надіслано
+        run: |
+          git config user.name "svitlo-bot"
+          git config user.email "svitlo-bot@users.noreply.github.com"
+          git add state.json
+          git diff --cached --quiet || (git commit -m "оновлення стану" && git push)
